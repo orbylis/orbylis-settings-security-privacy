@@ -1,15 +1,15 @@
 /*
  * SPDX-License-Identifier: LGPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
 /**
- * Oculus Desktop: the kernel settings that Easy Anti-Cheat asks for, as one switch. The change is made by
- * oculus-game-protection, which owns exactly these arguments, and takes effect after a restart.
+ * Orbylis Desktop: the kernel settings that Easy Anti-Cheat asks for, as one switch. The change is made by
+ * orbylis-game-protection, which owns exactly these arguments, and takes effect after a restart.
  * Downstream only; remove if upstream gains an equivalent page.
  */
 public class SecurityPrivacy.GameProtectionPanel : Switchboard.SettingsPage {
-    private const string HELPER = "/usr/libexec/oculus-game-protection";
+    private const string HELPER = "/usr/libexec/orbylis-game-protection";
 
     private Adw.Banner restart_banner;
     private Adw.Banner error_banner;

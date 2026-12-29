@@ -53,7 +53,7 @@ public class SecurityPrivacy.LockPanel : Switchboard.SettingsPage {
         show_end_title_buttons = true;
 
         var gnome_screensaver_settings = new GLib.Settings ("org.gnome.desktop.screensaver");
-        var screensaver_settings = new GLib.Settings ("io.elementary.desktop.screensaver");
+        var screensaver_settings = new GLib.Settings ("org.orbylis.desktop.screensaver");
 
         var schema = GLib.SettingsSchemaSource.get_default ().lookup ("org.gnome.desktop.privacy", true);
         description = schema.has_key ("usb-protection")

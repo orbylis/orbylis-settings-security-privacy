@@ -1,7 +1,7 @@
 // -*- Mode: vala; indent-tabs-mode: nil; tab-width: 4 -*-
 /*-
  * Copyright (c) 2014-2018 elementary LLC. (https://elementary.io)
- * Copyright (c) 2026 Oculus Desktop Project
+ * Copyright (c) 2026 Orbylis Desktop Project
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public

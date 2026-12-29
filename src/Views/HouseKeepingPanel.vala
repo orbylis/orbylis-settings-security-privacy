@@ -117,7 +117,7 @@ public class SecurityPrivacy.HouseKeepingPanel : Switchboard.SettingsPage {
 
         var view_trash_button = add_button (_("Open Trash…"));
 
-        var housekeeping_settings = new Settings ("io.elementary.settings-daemon.housekeeping");
+        var housekeeping_settings = new Settings ("org.orbylis.settings-daemon.housekeeping");
         housekeeping_settings.bind ("cleanup-downloads-folder", download_files_check, "active", DEFAULT);
         housekeeping_settings.bind ("cleanup-screenshots-folder", screenshot_files_check, "active", DEFAULT);
         housekeeping_settings.bind ("cleanup-temp-folder", temp_files_check, "active", DEFAULT);

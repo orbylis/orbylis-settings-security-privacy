@@ -1,15 +1,15 @@
 /*
  * SPDX-License-Identifier: LGPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
 /**
- * Oculus Desktop: what apps that install services were allowed to keep (oculus-app-services), and takes it back.
+ * Orbylis Desktop: what apps that install services were allowed to keep (orbylis-app-services), and takes it back.
  * Downstream only; remove if upstream gains an equivalent page.
  */
 public class SecurityPrivacy.AppAccessPanel : Switchboard.SettingsPage {
-    private const string NAME = "com.oculusdesktop.AppServices";
-    private const string OBJECT = "/com/oculusdesktop/AppServices";
+    private const string NAME = "org.orbylis.AppServices";
+    private const string OBJECT = "/org/orbylis/AppServices";
 
     private Gtk.ListBox list;
 

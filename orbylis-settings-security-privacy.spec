@@ -1,11 +1,11 @@
 
 %global debug_package %{nil}
-Name:           oculus-settings-security-privacy
+Name:           orbylis-settings-security-privacy
 Version:        27.0
 Release:        %autorelease -b 17
 Summary:        Security and privacy settings page
 License:        GPL-3.0-or-later AND LGPL-3.0-or-later
-URL:            https://github.com/oculus-desktop/oculus-settings-security-privacy
+URL:            https://github.com/orbylis/orbylis-settings-security-privacy
 # This spec lives in the source repository; the archive is "git archive" of the released commit
 Source0:        %{name}-%{version}.tar.gz
 
@@ -29,9 +29,9 @@ BuildRequires:  pkgconfig(libadwaita-1)
 Requires:       firewalld
 Requires:       polkit
 Requires:       systemd
-Requires:       oculus-settings-daemon
+Requires:       orbylis-settings-daemon
 # The History page
-Requires:       oculus-activity
+Requires:       orbylis-activity
 
 BuildRequires:  dbus-daemon
 BuildRequires:  xorg-x11-server-Xvfb
@@ -42,7 +42,7 @@ location.
 
 It originated at elementary OS
 (https://github.com/elementary/settings-security-privacy) and is now maintained
-by Oculus Desktop.
+by Orbylis Desktop.
 
 %prep
 %autosetup
@@ -53,7 +53,7 @@ by Oculus Desktop.
 
 %install
 %meson_install
-%find_lang com.oculusdesktop.settings.security-privacy
+%find_lang org.orbylis.settings.security-privacy
 
 %check
 # as the repositories' CI runs them: a virtual X display, no accessibility bus, software rendering
@@ -61,13 +61,13 @@ export LANG=C.UTF-8 NO_AT_BRIDGE=1 GTK_A11Y=none GSK_RENDERER=cairo GSETTINGS_BA
 export XDG_RUNTIME_DIR="$(mktemp -d)"
 xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- meson test -C %{_vpath_builddir} --print-errorlogs --timeout-multiplier 3
 
-%files -f com.oculusdesktop.settings.security-privacy.lang
+%files -f org.orbylis.settings.security-privacy.lang
 %license COPYING
 %{_libdir}/switchboard-3/
-%{_libexecdir}/oculus-game-protection
-%{_datadir}/glib-2.0/schemas/com.oculusdesktop.settings.security-privacy.gschema.xml
-%{_metainfodir}/com.oculusdesktop.settings.security-privacy.metainfo.xml
-%{_datadir}/polkit-1/actions/com.oculusdesktop.gameprotection.policy
+%{_libexecdir}/orbylis-game-protection
+%{_datadir}/glib-2.0/schemas/org.orbylis.settings.security-privacy.gschema.xml
+%{_metainfodir}/org.orbylis.settings.security-privacy.metainfo.xml
+%{_datadir}/polkit-1/actions/org.orbylis.gameprotection.policy
 
 %changelog
 %autochangelog

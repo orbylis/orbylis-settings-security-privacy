@@ -1,19 +1,19 @@
 /*
  * SPDX-License-Identifier: LGPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop
  */
 
 /**
- * Oculus Desktop: turns app remote control off, and takes back the screen sharing and control that apps
+ * Orbylis Desktop: turns app remote control off, and takes back the screen sharing and control that apps
  * were told to remember.
  * Downstream only; remove if upstream gains an equivalent page.
  */
 public class SecurityPrivacy.RemoteControlPanel : Switchboard.SettingsPage {
-    private const string PORTAL_SCHEMA = "com.oculusdesktop.portals.remote-desktop";
+    private const string PORTAL_SCHEMA = "org.orbylis.portals.remote-desktop";
     private const string ENABLED_KEY = "remote-desktop-enabled";
     // xdg-desktop-portal keeps the choices apps asked it to remember, the Pantheon portal the "Always allow" ones
-    private const string[] CONTROL_TABLES = { "oculus-remote-desktop-always", "remote-desktop" };
-    private const string[] SHARING_TABLES = { "oculus-screencast-always", "screencast" };
+    private const string[] CONTROL_TABLES = { "orbylis-remote-desktop-always", "remote-desktop" };
+    private const string[] SHARING_TABLES = { "orbylis-screencast-always", "screencast" };
 
     private PermissionStore? permission_store;
     private Gtk.ListBox control_list;
@@ -33,7 +33,7 @@ public class SecurityPrivacy.RemoteControlPanel : Switchboard.SettingsPage {
 
     construct {
         // Our icon is only in this plug's resources, which Settings does not search by itself
-        Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).add_resource_path ("/io/elementary/settings/icons");
+        Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).add_resource_path ("/org/orbylis/settings/icons");
 
         control_list = create_list (_("No apps can control this computer without asking"));
         sharing_list = create_list (_("No apps can share your screen without asking"));

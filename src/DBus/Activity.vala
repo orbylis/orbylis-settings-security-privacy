@@ -1,10 +1,10 @@
 /*
  * SPDX-License-Identifier: LGPL-3.0-or-later
- * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+ * SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
  */
 
-/* The account's activity history, kept by oculus-activity */
-[DBus (name = "com.oculusdesktop.Activity1")]
+/* The account's activity history, kept by orbylis-activity */
+[DBus (name = "org.orbylis.Activity1")]
 public interface SecurityPrivacy.Activity : Object {
     public abstract async HashTable<string, Variant>[] get_events (int64 from, int64 to, uint limit)
         throws GLib.Error;
@@ -19,8 +19,8 @@ public interface SecurityPrivacy.Activity : Object {
 
     public static async Activity get_default () throws GLib.Error {
         if (instance == null) {
-            instance = yield Bus.get_proxy<Activity> (BusType.SESSION, "com.oculusdesktop.Activity1",
-                                                      "/com/oculusdesktop/Activity1");
+            instance = yield Bus.get_proxy<Activity> (BusType.SESSION, "org.orbylis.Activity1",
+                                                      "/org/orbylis/Activity1");
         }
         return instance;
     }

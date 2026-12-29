@@ -2,7 +2,7 @@
 
 using SecurityPrivacy;
 
-private const string LOG_DOMAIN = "com.oculusdesktop.settings.security-privacy";
+private const string LOG_DOMAIN = "org.orbylis.settings.security-privacy";
 
 private string root;
 
@@ -139,7 +139,7 @@ private string contents_of (string path) {
 private void locking_switches_are_the_settings () {
     var privacy = new Settings ("org.gnome.desktop.privacy");
     var screensaver = new Settings ("org.gnome.desktop.screensaver");
-    var elementary = new Settings ("io.elementary.desktop.screensaver");
+    var elementary = new Settings ("org.orbylis.desktop.screensaver");
     screensaver.set_boolean ("lock-enabled", false);
     privacy.set_boolean ("usb-protection", true);
 
@@ -162,7 +162,7 @@ private void locking_switches_are_the_settings () {
 }
 
 private void housekeeping_says_how_much_is_cleaned () {
-    var settings = new Settings ("io.elementary.settings-daemon.housekeeping");
+    var settings = new Settings ("org.orbylis.settings-daemon.housekeeping");
     var page = new HouseKeepingPanel ();
     var checks = all (page.child, typeof (Gtk.CheckButton));
     var age = (Gtk.SpinButton) all (page.child, typeof (Gtk.SpinButton))[0];
@@ -198,9 +198,9 @@ private void housekeeping_says_how_much_is_cleaned () {
 private void remote_control_lists_and_forgets_apps () {
     Fake.forget_all ();
     Fake.remember ("remote-desktop", "one", "{'org.example.Viewer': ['yes']}");
-    Fake.remember ("oculus-remote-desktop-always", "two", "{'org.example.Viewer': ['yes']}");
+    Fake.remember ("orbylis-remote-desktop-always", "two", "{'org.example.Viewer': ['yes']}");
     Fake.remember ("screencast", "three", "{'org.example.Gone': ['yes']}");
-    var settings = new Settings ("com.oculusdesktop.portals.remote-desktop");
+    var settings = new Settings ("org.orbylis.portals.remote-desktop");
 
     var page = new RemoteControlPanel ();
     var window = show (page);
@@ -222,9 +222,9 @@ private void remote_control_lists_and_forgets_apps () {
     assert_true (shows (lists[0], "No apps can control this computer without asking"));
 
     // A change made elsewhere shows up
-    Fake.remember ("oculus-screencast-always", "four", "{'org.example.Viewer': ['yes']}");
+    Fake.remember ("orbylis-screencast-always", "four", "{'org.example.Viewer': ['yes']}");
     Fake.emit ("/org/freedesktop/impl/portal/PermissionStore", "org.freedesktop.impl.portal.PermissionStore",
-               "Changed", "('oculus-screencast-always', 'four', false, <byte 0>, @a{sas} {})");
+               "Changed", "('orbylis-screencast-always', 'four', false, <byte 0>, @a{sas} {})");
     wait_for (() => shows (lists[1], "Viewer"), "the new choice");
     Fake.remember ("remote-desktop", "five", "{'org.example.Gone': ['yes']}");
     Fake.emit ("/org/freedesktop/impl/portal/PermissionStore", "org.freedesktop.impl.portal.PermissionStore",
@@ -429,7 +429,7 @@ private void game_protection_switches_through_the_helper () {
     answer ("on", "{\"state\": \"pending-on\"}");
     page.status_switch.active = true;
     wait_for (() => page.status == "On after restart" && page.status_switch.sensitive, "the change");
-    assert_cmpstr (contents_of (root + "/pkexec.log"), EQ, "/usr/libexec/oculus-game-protection on\n");
+    assert_cmpstr (contents_of (root + "/pkexec.log"), EQ, "/usr/libexec/orbylis-game-protection on\n");
 
     Fake.clear_calls ();
     banner (page, "Restart Now").button_clicked ();
@@ -552,11 +552,11 @@ private void history_shows_what_was_recorded () {
 
     // Off and empty
     Fake.reply ("GetEvents", "(@aa{sv} [],)");
-    Fake.emit ("/com/oculusdesktop/Activity1", "com.oculusdesktop.Activity1", "Changed", null);
+    Fake.emit ("/org/orbylis/Activity1", "org.orbylis.Activity1", "Changed", null);
     wait_for (() => shows (page, "History Is Disabled"), "the empty page");
     // On again with nothing recorded yet
     Fake.reply ("GetState", "(true, false)");
-    Fake.emit ("/com/oculusdesktop/Activity1", "com.oculusdesktop.Activity1", "Changed", null);
+    Fake.emit ("/org/orbylis/Activity1", "org.orbylis.Activity1", "Changed", null);
     wait_for (() => shows (page, "Nothing has been recorded yet."), "the empty history");
     window.destroy ();
 }
@@ -577,14 +577,14 @@ private void history_managed_by_a_parent_cannot_be_changed () {
     assert_false (app_switch (page, "Browser").sensitive);
 
     Fake.reply ("GetState", "(false, true)");
-    Fake.emit ("/com/oculusdesktop/Activity1", "com.oculusdesktop.Activity1", "Changed", null);
+    Fake.emit ("/org/orbylis/Activity1", "org.orbylis.Activity1", "Changed", null);
     wait_for (() => page.status == "Turned off by your parent", "the parent turning it off");
     // What was recorded before stays visible, and the computer's own setting is left alone
     assert_true (shows (page, "A film"));
     assert_true (privacy.get_boolean ("remember-recent-files"));
 
     Fake.fail ("GetState", "database is locked");
-    Fake.emit ("/com/oculusdesktop/Activity1", "com.oculusdesktop.Activity1", "Changed", null);
+    Fake.emit ("/org/orbylis/Activity1", "org.orbylis.Activity1", "Changed", null);
     wait_for (() => shows (page, "History Can't Be Read"), "the error page");
     assert_true (shows (page, "database is locked"));
     Fake.succeed ("GetState");
@@ -808,7 +808,7 @@ private void firewall_shows_and_changes_the_protection () {
     Fake.clear_calls ();
     ((Adw.SwitchRow) row (page, "Share This Computer's Connection With Your Tailnet")).active = true;
     rebuilt (page, "addPolicy");
-    assert_true (Fake.made ("addPolicy")[0].contains ("'oculus-tailscale-forward'"));
+    assert_true (Fake.made ("addPolicy")[0].contains ("'orbylis-tailscale-forward'"));
 
     Fake.clear_calls ();
     button (row (page, "ssh"), null).clicked ();
@@ -843,7 +843,7 @@ private Gtk.Switch? rule_switch (FirewallPanel page, string title) {
 
 private void firewall_rules_are_turned_off_kept_and_deleted () {
     firewall_replies ();
-    var settings = new Settings ("io.elementary.settings.security-privacy");
+    var settings = new Settings ("org.orbylis.settings.security-privacy");
     settings.reset ("disabled-firewall-rules-v2");
     Gtk.Window window;
     var page = unlocked_firewall (out window);
@@ -947,7 +947,7 @@ private void firewall_adds_the_rule_described () {
     assert_true (added.contains ("100.64.0.0/10"));
     assert_true (added.has_suffix (", 3600)"));
     assert_cmpuint (Fake.made ("runtimeToPermanent").length, EQ, 0);
-    new Settings ("io.elementary.settings.security-privacy").reset ("temporary-firewall-rules");
+    new Settings ("org.orbylis.settings.security-privacy").reset ("temporary-firewall-rules");
 
     // A service is only ever allowed in, so the rest is set aside
     dialog = add_rule_dialog (page, window);
@@ -961,7 +961,7 @@ private void firewall_adds_the_rule_described () {
     button (dialog, "Add Rule").clicked ();
     rebuilt (page, "addService");
     assert_cmpstr (Fake.made ("addService")[0], EQ, "addService ('home', 'http', 86400)");
-    new Settings ("io.elementary.settings.security-privacy").reset ("temporary-firewall-rules");
+    new Settings ("org.orbylis.settings.security-privacy").reset ("temporary-firewall-rules");
 
     dialog = add_rule_dialog (page, window);
     Fake.clear_calls ();
@@ -975,7 +975,7 @@ private void firewall_adds_the_rule_described () {
 
 private void the_plug_opens_the_page_asked_for () {
     var plug = get_plug (Module.open (null, ModuleFlags.LAZY));
-    assert_cmpstr (plug.code_name, EQ, "com.oculusdesktop.settings.security-privacy");
+    assert_cmpstr (plug.code_name, EQ, "org.orbylis.settings.security-privacy");
     var widget = (Gtk.Paned) plug.get_widget ();
     assert_true (plug.get_widget () == widget);
     var stack = (Gtk.Stack) widget.end_child;

@@ -9,7 +9,7 @@ gnome = import('gnome')
 
 i18n = import('i18n')
 
-gettext_name = 'com.oculusdesktop.settings.' + meson.project_name()
+gettext_name = 'org.orbylis.settings.' + meson.project_name()
 
 prefix = get_option('prefix')
 datadir = prefix / get_option('datadir')

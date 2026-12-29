@@ -3,7 +3,7 @@
 using SecurityPrivacy;
 
 private const string SSH = "rule family=\"ipv4\" port port=\"22\" protocol=\"tcp\" drop";
-private const string LOG_DOMAIN = "com.oculusdesktop.settings.security-privacy";
+private const string LOG_DOMAIN = "org.orbylis.settings.security-privacy";
 
 // Every call is recorded, and answered with what `replies` holds for the method
 private Mutex mutex;
@@ -66,7 +66,7 @@ private void reset () {
     replies.remove_all ();
     failures.remove_all ();
     mutex.unlock ();
-    new Settings ("io.elementary.settings.security-privacy").reset ("temporary-firewall-rules");
+    new Settings ("org.orbylis.settings.security-privacy").reset ("temporary-firewall-rules");
     FirewallHelpers.last_error = null;
 
     reply ("Get", "(<'RUNNING'>,)");
@@ -209,7 +209,7 @@ private void switching_on_and_off_goes_through_systemd () {
 
 private void lists_ports_services_and_rules () {
     reply ("getRichRules", "(['%s', 'rule service name=\"x\" accept'],)".printf (SSH));
-    reply ("getPolicyNames", "(['oculus-egress'],)");
+    reply ("getPolicyNames", "(['orbylis-egress'],)");
     var rules = FirewallHelpers.get_rules ();
     // A port, a service, a rich rule in the zone, and the same line again as an outgoing rule
     assert_cmpint (rules.size, EQ, 4);
@@ -224,7 +224,7 @@ private void lists_ports_services_and_rules () {
     assert_cmpstr (made ("removePort")[0], EQ, "removePort ('home', '8080', 'tcp')");
     assert_cmpstr (made ("removeService")[0], EQ, "removeService ('home', 'ssh')");
     assert_cmpuint (made ("removeRichRule").length, EQ, 2);
-    assert_true (made ("removeRichRule")[1].has_prefix ("removeRichRule ('oculus-egress',"));
+    assert_true (made ("removeRichRule")[1].has_prefix ("removeRichRule ('orbylis-egress',"));
     assert_cmpuint (made ("runtimeToPermanent").length, EQ, 4);
 }
 
@@ -254,7 +254,7 @@ private void temporary_rules_are_not_saved () {
     assert_true (made ("addService")[1].contains ("'ssh', "));
 
     FirewallHelpers.remove_rule (listed);
-    var saved = new Settings ("io.elementary.settings.security-privacy").get_value ("temporary-firewall-rules");
+    var saved = new Settings ("org.orbylis.settings.security-privacy").get_value ("temporary-firewall-rules");
     assert_cmpuint ((uint) saved.n_children (), EQ, 0);
 }
 
@@ -265,9 +265,9 @@ private void outgoing_rules_live_in_a_policy () {
     rule.protocol = TCP;
     rule.to_ports = "25";
     FirewallHelpers.add_rule (rule);
-    assert_true (made ("addPolicy")[0].contains ("'oculus-egress'"));
+    assert_true (made ("addPolicy")[0].contains ("'orbylis-egress'"));
     assert_cmpuint (made ("reload").length, EQ, 1);
-    assert_true (made ("addRichRule")[0].has_prefix ("addRichRule ('oculus-egress', "));
+    assert_true (made ("addRichRule")[0].has_prefix ("addRichRule ('orbylis-egress', "));
     assert_cmpuint (made ("runtimeToPermanent").length, EQ, 1);
 
     reset ();
@@ -302,10 +302,10 @@ private void zone_interface_and_logging_changes () {
 private void exit_node_forwarding_is_a_policy () {
     FirewallHelpers.set_tailnet_forwarding (true);
     var added = made ("addPolicy")[0];
-    assert_true (added.contains ("'oculus-tailscale-forward'") && added.contains ("'masquerade': <true>"));
+    assert_true (added.contains ("'orbylis-tailscale-forward'") && added.contains ("'masquerade': <true>"));
 
     reset ();
-    reply ("getPolicies", "(['oculus-tailscale-forward'],)");
+    reply ("getPolicies", "(['orbylis-tailscale-forward'],)");
     FirewallHelpers.set_tailnet_forwarding (true);
     assert_cmpuint (made ("addPolicy").length, EQ, 0);
     reply ("getPolicyByName", "(objectpath '/org/fedoraproject/FirewallD1/config/policy/1',)");
@@ -315,7 +315,7 @@ private void exit_node_forwarding_is_a_policy () {
 }
 
 private void other_policies_are_described () {
-    reply ("getPolicies", "(['oculus-egress', 'forward'],)");
+    reply ("getPolicies", "(['orbylis-egress', 'forward'],)");
     reply ("getPolicySettings",
         "({'short': <'Forwarding'>, 'target': <'ACCEPT'>, 'ingress_zones': <['home']>, 'egress_zones': <['ANY']>},)");
     var policies = FirewallHelpers.get_policies ();

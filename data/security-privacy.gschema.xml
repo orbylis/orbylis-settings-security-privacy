@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
 
-<schema id="io.elementary.settings.security-privacy" path="/io/elementary/settings/security-privacy/">
+<schema id="org.orbylis.settings.security-privacy" path="/org/orbylis/settings/security-privacy/">
     <key name="disabled-firewall-rules-v2" type="a(ssssiiiissi)">
         <default>[]</default>
         <summary>Firewall rules that have been disabled, but should still be listed in the plug</summary>

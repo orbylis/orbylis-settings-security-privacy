@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-# SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+# SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Game protection: the kernel arguments that Easy Anti-Cheat on Linux asks for, owned by one bootc source so that
 turning them off takes away exactly these and nothing else on the kernel command line.
@@ -16,9 +16,9 @@ import os
 import subprocess
 import sys
 
-SOURCE = "oculus-game-protection"
+SOURCE = "orbylis-game-protection"
 ARGUMENTS = ("lockdown=integrity", "iommu.passthrough=0", "intel_iommu=on", "sysctl.kernel.kexec_load_disabled=1")
-STATE = "/var/lib/oculus-game-protection/wanted"
+STATE = "/var/lib/orbylis-game-protection/wanted"
 
 
 class Refused(Exception):

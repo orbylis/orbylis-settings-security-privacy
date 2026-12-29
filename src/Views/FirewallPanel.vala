@@ -64,7 +64,7 @@ public class SecurityPrivacy.FirewallPanel : Switchboard.SettingsPage {
     }
 
     construct {
-        settings = new Settings ("io.elementary.settings.security-privacy");
+        settings = new Settings ("org.orbylis.settings.security-privacy");
         disabled_rules = new Gee.HashMap<string, FirewallHelpers.Rule> ();
         load_disabled_rules ();
 

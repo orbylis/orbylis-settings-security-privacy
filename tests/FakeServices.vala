@@ -12,8 +12,8 @@ namespace Fake {
 
     public const string[] NAMES = {
         "org.fedoraproject.FirewallD1", "org.freedesktop.systemd1", "org.freedesktop.PolicyKit1",
-        "org.freedesktop.login1", "com.oculusdesktop.AppServices", "org.freedesktop.impl.portal.PermissionStore",
-        "com.oculusdesktop.Activity1", "org.freedesktop.Accounts"
+        "org.freedesktop.login1", "org.orbylis.AppServices", "org.freedesktop.impl.portal.PermissionStore",
+        "org.orbylis.Activity1", "org.freedesktop.Accounts"
     };
 
     public void start (string address) {

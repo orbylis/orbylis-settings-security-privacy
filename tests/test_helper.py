@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Oculus Desktop Project
+# SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The game protection helper's decisions, with bootc recorded instead of run."""
 import importlib.machinery
@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-loader = importlib.machinery.SourceFileLoader("helper", os.path.join(HERE, "..", "helper", "oculus-game-protection"))
+loader = importlib.machinery.SourceFileLoader("helper", os.path.join(HERE, "..", "helper", "orbylis-game-protection"))
 helper = importlib.util.module_from_spec(importlib.util.spec_from_loader("helper", loader))
 loader.exec_module(helper)
 
@@ -62,14 +62,14 @@ class Protection(unittest.TestCase):
         bootc = Bootc()
         self.assertEqual(self.change("on", bootc), "pending-on")
         self.assertEqual(bootc.changes(), [["bootc", "loader-entries", "set-options-for-source", "--source",
-                                            "oculus-game-protection", "--options", ARGS]])
+                                            "orbylis-game-protection", "--options", ARGS]])
 
     def test_turning_off_drops_the_source_and_nothing_else(self):
         self.boot("quiet " + ARGS)
         bootc = Bootc()
         self.assertEqual(self.change("off", bootc), "pending-off")
         self.assertEqual(bootc.changes(), [["bootc", "loader-entries", "set-options-for-source", "--source",
-                                            "oculus-game-protection"]])
+                                            "orbylis-game-protection"]])
 
     def test_after_the_restart_it_is_simply_on(self):
         self.boot("quiet")

@@ -25,7 +25,7 @@ namespace SecurityPrivacy.FirewallHelpers {
     private const string FIREWALLD_PATH = "/org/fedoraproject/FirewallD1";
     private const string FIREWALLD_CONFIG_PATH = "/org/fedoraproject/FirewallD1/config";
     private const string FIREWALLD_UNIT = "firewalld.service";
-    private const string EGRESS_POLICY = "oculus-egress";
+    private const string EGRESS_POLICY = "orbylis-egress";
 
     // Rules that must win over a plain allow rule in the same zone/policy
     public const int DENY_PRIORITY = -10;
@@ -409,7 +409,7 @@ namespace SecurityPrivacy.FirewallHelpers {
 
     private Settings get_app_settings () {
         if (app_settings == null) {
-            app_settings = new Settings ("io.elementary.settings.security-privacy");
+            app_settings = new Settings ("org.orbylis.settings.security-privacy");
         }
 
         return app_settings;
@@ -525,7 +525,7 @@ namespace SecurityPrivacy.FirewallHelpers {
 
     /* --- Policies (traffic between zones) --- */
 
-    public const string TAILNET_FORWARD_POLICY = "oculus-tailscale-forward";
+    public const string TAILNET_FORWARD_POLICY = "orbylis-tailscale-forward";
 
     public class PolicyInfo : GLib.Object {
         public string name = "";
