@@ -62,7 +62,7 @@ public class SecurityPrivacy.Plug : Switchboard.Plug {
             stack.add_titled (firewall, FIREWALL, _("Firewall"));
             stack.add_titled (housekeeping, HOUSEKEEPING, _("Housekeeping"));
             stack.add_titled (location, LOCATION, _("Location Services"));
-            stack.add_titled (remote_control, REMOTE_CONTROL, _("Remote Control"));
+            stack.add_titled (remote_control, REMOTE_CONTROL, _("App Control"));
             stack.add_titled (app_access, APP_ACCESS, _("App Access"));
             stack.add_titled (game_protection, GAME_PROTECTION, _("Game Protection"));
 
@@ -121,7 +121,7 @@ public class SecurityPrivacy.Plug : Switchboard.Plug {
             _("Number of days to keep trashed and temporary files")
         ), HOUSEKEEPING);
         map.set ("%s → %s".printf (display_name, _("Location Services")), LOCATION);
-        map.set ("%s → %s".printf (display_name, _("Remote Control")), REMOTE_CONTROL);
+        map.set ("%s → %s".printf (display_name, _("App Control")), REMOTE_CONTROL);
         map.set ("%s → %s".printf (display_name, _("Game Protection")), GAME_PROTECTION);
         map.set ("%s → %s".printf (display_name, _("App Access")), APP_ACCESS);
         return map;
