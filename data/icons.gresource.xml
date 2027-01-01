@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
-  <gresource prefix="io/elementary/settings/icons">
+  <gresource prefix="/org/orbylis/settings/icons">
     <file alias="24x24@2/places/folder-screenshots.svg" compressed="true" preprocess="xml-stripblanks">icons/screenshots-24.svg</file>
     <file alias="24x24/places/folder-screenshots.svg" compressed="true" preprocess="xml-stripblanks">icons/screenshots-24.svg</file>
 
