@@ -27,7 +27,7 @@ public class SecurityPrivacy.RemoteControlPanel : Switchboard.SettingsPage {
             activatable: schema != null,
             description: _("Apps must ask before they share your screen or control this computer"),
             icon: new ThemedIcon ("preferences-system-privacy-remote-control"),
-            title: _("Remote Control")
+            title: _("App Control")
         );
     }
 
