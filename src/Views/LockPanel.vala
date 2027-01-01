@@ -49,7 +49,11 @@ public class SecurityPrivacy.LockPanel : Switchboard.SettingsPage {
         grid.attach (lock_sleep_label, 0, 1);
         grid.attach (lock_sleep_switch, 1, 1);
 
-        child = grid;
+        var box = new Gtk.Box (VERTICAL, 0);
+        box.append (grid);
+        box.append (new StartupSection ());
+
+        child = box;
         show_end_title_buttons = true;
 
         var gnome_screensaver_settings = new GLib.Settings ("org.gnome.desktop.screensaver");

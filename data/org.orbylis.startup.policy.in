@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Orbylis Desktop</vendor>
+  <vendor_url>https://orbylis.org</vendor_url>
+  <action id="org.orbylis.startup.status">
+    <description>See what is asked at startup</description>
+    <message>Authentication is required to see what is asked at startup</message>
+    <icon_name>preferences-system-privacy</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/orbylis-startup</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">status</annotate>
+  </action>
+  <action id="org.orbylis.startup.require">
+    <description>Change what is asked at startup</description>
+    <message>Authentication is required to change what is asked at startup</message>
+    <icon_name>preferences-system-privacy</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/orbylis-startup</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">require</annotate>
+  </action>
+  <action id="org.orbylis.startup.menu-password">
+    <description>Change the boot menu password</description>
+    <message>Authentication is required to change the boot menu password</message>
+    <icon_name>preferences-system-privacy</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/orbylis-startup</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">menu-password</annotate>
+  </action>
+</policyconfig>

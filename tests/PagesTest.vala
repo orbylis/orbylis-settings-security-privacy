@@ -144,7 +144,7 @@ private void locking_switches_are_the_settings () {
     privacy.set_boolean ("usb-protection", true);
 
     var page = new LockPanel ();
-    var switches = all (page.child, typeof (Gtk.Switch));
+    var switches = all (page.child.get_first_child (), typeof (Gtk.Switch));
     assert_cmpuint (switches.length, EQ, 3);
     var suspend = (Gtk.Switch) switches[0];
     var screen_off = (Gtk.Switch) switches[1];
@@ -358,6 +358,70 @@ private void app_access_describes_and_removes_grants () {
     window = show (page);
     wait_for (() => shows (page, "Confirm. Asks you."), "the system's words");
     window.destroy ();
+}
+
+/* --- Starting the computer --- */
+
+// The question the section is asking, if any
+private Granite.MessageDialog? question () {
+    foreach (unowned var window in Gtk.Window.list_toplevels ()) {
+        if (window is Granite.MessageDialog && window.visible) {
+            return (Granite.MessageDialog) window;
+        }
+    }
+
+    return null;
+}
+
+private void starting_the_computer_goes_through_the_helper () {
+    put (root + "/bin/pkexec", "#!/bin/sh\necho \"$@\" >> \"$TEST_ROOT/pkexec.log\"\n"
+        + "cat >> \"$TEST_ROOT/stdin.log\"\ncat \"$TEST_ROOT/$2.answer\"\n");
+    var nothing = "{\"supported\": true, \"require\": \"nothing\", \"menu_password\": false, \"pin_available\": true}";
+    answer ("status", nothing);
+    answer ("require", nothing.replace ("\"nothing\"", "\"pin\""));
+    var section = new StartupSection ();
+    var window = new Gtk.Window () { child = section };
+    window.present ();
+    wait_for (() => section.visible, "the state");
+    assert_cmpuint (section.require_row.model.get_n_items (), EQ, 3);
+
+    FileUtils.unlink (root + "/pkexec.log");
+    FileUtils.unlink (root + "/stdin.log");
+    section.require_row.selected = 2;
+    wait_for (() => question () != null, "the question");
+    var asked = question ();
+    var entries = all (asked, typeof (Gtk.PasswordEntry));
+    var apply = (Gtk.Button) asked.get_widget_for_response (Gtk.ResponseType.ACCEPT);
+    ((Gtk.PasswordEntry) entries[0]).text = "2468";
+    ((Gtk.PasswordEntry) entries[1]).text = "2469";
+    ((Gtk.PasswordEntry) entries[2]).text = "words";
+    assert_false (apply.sensitive);
+    ((Gtk.PasswordEntry) entries[1]).text = "2468";
+    assert_true (apply.sensitive);
+    asked.response (Gtk.ResponseType.ACCEPT);
+    wait_for (() => section.require_row.subtitle == "The security chip unlocks the drive only with the PIN"
+        && section.require_row.sensitive, "the change");
+    assert_cmpstr (contents_of (root + "/pkexec.log"), EQ, "/usr/libexec/orbylis-startup require pin\n");
+    // Never in the arguments
+    assert_cmpstr (contents_of (root + "/stdin.log"), EQ, "2468\nwords\n");
+
+    // Closing the question leaves things as they were
+    answer ("status", nothing);
+    section.menu_row.active = true;
+    wait_for (() => question () != null, "the question");
+    question ().response (Gtk.ResponseType.CANCEL);
+    wait_for (() => !section.menu_row.active, "the switch to go back");
+    assert_false (contents_of (root + "/pkexec.log").contains ("menu-password"));
+
+    // A computer whose boot loader can't do it isn't offered it
+    answer ("status", nothing.replace ("\"supported\": true", "\"supported\": false"));
+    var other = new StartupSection ();
+    wait_for (() => contents_of (root + "/pkexec.log").has_suffix ("status\n"), "the question of state");
+    settle ();
+    assert_false (other.visible);
+    // The pages share the stand-in: leave it as the next one expects
+    answer ("status", "{\"state\": \"off\"}");
+    put (root + "/bin/pkexec", PKEXEC);
 }
 
 /* --- Game protection --- */
@@ -1090,6 +1154,7 @@ public static int main (string[] args) {
     var history_suite = new TestSuite ("history");
     var firewall_suite = new TestSuite ("firewall");
     pages_suite.add (new TestCase ("locking", set_up, (fixture) => locking_switches_are_the_settings (), tear_down));
+    pages_suite.add (new TestCase ("starting", set_up, (fixture) => starting_the_computer_goes_through_the_helper (), tear_down));
     pages_suite.add (new TestCase ("housekeeping", set_up, (fixture) => housekeeping_says_how_much_is_cleaned (), tear_down));
     pages_suite.add (new TestCase ("remote-control", set_up, (fixture) => remote_control_lists_and_forgets_apps (), tear_down));
     pages_suite.add (new TestCase ("location", set_up, (fixture) => location_lists_installed_apps_and_saves_the_choice (), tear_down));

@@ -22,3 +22,13 @@ i18n.merge_file(
 )
 
 install_data('../helper/orbylis-game-protection', install_dir: prefix / get_option('libexecdir'), install_mode: 'rwxr-xr-x')
+
+i18n.merge_file(
+    input: 'org.orbylis.startup.policy.in',
+    output: 'org.orbylis.startup.policy',
+    po_dir: meson.project_source_root() / 'po',
+    install: true,
+    install_dir: datadir / 'polkit-1' / 'actions'
+)
+
+install_data('../helper/orbylis-startup', install_dir: prefix / get_option('libexecdir'), install_mode: 'rwxr-xr-x')

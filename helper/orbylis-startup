@@ -1,0 +1,339 @@
+#!/usr/bin/python3
+# SPDX-FileCopyrightText: 2026 Orbylis Desktop Project
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""What the computer asks for when it starts: a boot password, or a security chip PIN, and a boot menu password.
+
+  status                          print {"supported", "require", "menu_password", "pin_available"}
+  require nothing|password|pin    stdin: the new password or PIN, then a key that unlocks the drive
+  menu-password on|off            stdin: the new password
+  install BOOT_DIR                for the installer; stdin: boot password, then boot menu password (either empty)
+
+Run as root through pkexec by Security & Privacy. Passwords and PINs only ever arrive on standard input.
+
+The boot files on an ostree system are ones GRUB's blscfg makes no use of passwords for: a superuser alone still lets
+anyone start the system. So the boot password is asked by a menu of our own, which user.cfg shows over and over and
+never leaves, so that the unprotected entries after it are never reached. In GRUB the names are "boot" (may start) and
+"admin" (may also edit entries and use the command line; "boot" when there is no boot menu password).
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+BOOT = "/boot"
+CMDLINE = "/proc/cmdline"
+STATE_DIR = "/var/lib/orbylis-startup"
+TPM_DEVICE = "/dev/tpmrm0"
+SECURE_BOOT = "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+MARKER = "# Written by Orbylis Desktop: what is asked for when the computer starts"
+INSTALLER_MENU = "# Written by the Orbylis Desktop installer"
+ITERATIONS = 10000
+
+START_MENU = MARKER + """
+set timeout_style=menu
+set timeout=1
+set default=0
+submenu 'Orbylis Desktop' --users boot --id orbylis-start {
+  set timeout_style=menu
+  set timeout=1
+  blscfg
+}
+if [ -f $prefix/custom.cfg ]; then
+  source $prefix/custom.cfg
+fi
+if [ "$grub_platform" = "efi" ]; then
+  menuentry 'UEFI Firmware Settings' {
+    fwsetup
+  }
+fi
+"""
+
+
+class Refused(Exception):
+    pass
+
+
+def run(argv, stdin=None, env=None):
+    result = subprocess.run(argv, input=stdin, capture_output=True, text=True, check=False,
+                            env=None if env is None else dict(os.environ, **env))
+    if result.returncode != 0:
+        raise Refused((result.stderr or result.stdout).strip() or "%s failed" % argv[0])
+    return result.stdout
+
+
+def pbkdf2(password, salt=None):
+    salt = salt or os.urandom(64)
+    digest = hashlib.pbkdf2_hmac("sha512", password.encode(), salt, ITERATIONS, 64)
+    return "grub.pbkdf2.sha512.%d.%s.%s" % (ITERATIONS, salt.hex().upper(), digest.hex().upper())
+
+
+def check_password(password, what="password"):
+    if len(password) < 4:
+        raise Refused("The %s needs at least 4 characters" % what)
+    # The boot loader reads the keyboard as US English and types nothing beyond ASCII
+    if not all(" " <= character <= "~" for character in password):
+        raise Refused("The %s can only use the letters, numbers and signs of a US keyboard" % what)
+    return password
+
+
+def read(path):
+    try:
+        with open(path) as handle:
+            return handle.read()
+    except FileNotFoundError:
+        return None
+
+
+def grub_dir(boot):
+    return os.path.join(boot, "grub2")
+
+
+def passwords(boot):
+    """The hashes in our user.cfg, as (boot password, boot menu password); None where there is none.
+    Returns None altogether for a user.cfg that someone else wrote."""
+    text = read(os.path.join(grub_dir(boot), "user.cfg"))
+    if text is None:
+        return (None, None)
+    if not text.startswith(MARKER):
+        return None
+    found = dict(re.findall(r"^password_pbkdf2 (boot|admin) (grub\.pbkdf2\.\S+)$", text, re.MULTILINE))
+    # With no menu password, "boot" is the superuser and there is no "admin"
+    gated = "configfile $prefix/orbylis-start.cfg" in text
+    return (found.get("boot") if gated else None, found.get("admin"))
+
+
+def user_cfg(start, menu):
+    text = MARKER + "\nset superusers=\"%s\"\nexport superusers\n" % ("admin" if menu else "boot")
+    if menu:
+        text += "password_pbkdf2 admin %s\n" % menu
+    if not start:
+        # Other systems in the menu stay free to start
+        return text + "set orbylis_access=\"--unrestricted\"\nexport orbylis_access\n"
+    return text + """password_pbkdf2 boot %s
+set orbylis_access="--users boot"
+export orbylis_access
+export boot
+if [ -f $prefix/orbylis-start.cfg ]; then
+  while true; do
+    configfile $prefix/orbylis-start.cfg
+  done
+fi
+""" % start
+
+
+def supported(boot):
+    config = read(os.path.join(grub_dir(boot), "grub.cfg")) or ""
+    return "user.cfg" in config and "blscfg" in config
+
+
+def label(path, runner):
+    try:
+        runner(["setfattr", "-n", "security.selinux", "-v", "system_u:object_r:boot_t:s0", path])
+    except (Refused, OSError):
+        pass  # SELinux labels it as it is made on a running system
+
+
+def replace(path, text, runner, relabel):
+    temporary = path + ".new"
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w") as handle:
+        handle.write(text)
+        handle.flush()
+        os.fsync(handle.fileno())
+    if relabel:
+        label(temporary, runner)
+    os.replace(temporary, path)
+
+
+def write_boot(boot, start, menu, runner=run, relabel=False, read_only=None):
+    """Makes the boot loader ask for what these hashes say; None for neither."""
+    if read_only is None:
+        read_only = bool(os.statvfs(boot).f_flag & os.ST_RDONLY)
+    if read_only:
+        runner(["mount", "-o", "remount,rw", boot])
+    try:
+        config, gate = (os.path.join(grub_dir(boot), name) for name in ("user.cfg", "orbylis-start.cfg"))
+        custom = os.path.join(grub_dir(boot), "custom.cfg")
+        menu_text = read(custom)
+        if (start or menu) and menu_text and menu_text.startswith(INSTALLER_MENU):
+            # Entries written before this could not say who may start them
+            changed = re.sub(r"^(menuentry '[^'\n]*') *\{", r"\1 $orbylis_access {", menu_text, flags=re.MULTILINE)
+            if changed != menu_text:
+                replace(custom, changed, runner, relabel)
+        # The gate exists before user.cfg points at it, and is removed only after
+        if start:
+            replace(gate, START_MENU, runner, relabel)
+        if start or menu:
+            replace(config, user_cfg(start, menu), runner, relabel)
+        elif os.path.exists(config):
+            os.unlink(config)
+        if not start and os.path.exists(gate):
+            os.unlink(gate)
+        os.sync()
+    finally:
+        if read_only:
+            runner(["mount", "-o", "remount,ro", boot])
+
+
+# -- the system drive ---------------------------------------------------------------------------------------------
+
+def system_volume(runner=run, cmdline=CMDLINE):
+    """(UUID, device) of the LUKS volume the system is on, or None."""
+    try:
+        source = runner(["findmnt", "--noheadings", "--nofsroot", "--output", "SOURCE", "/sysroot"]).strip()
+    except (Refused, OSError):
+        return None
+    name = os.path.basename(source)
+    for uuid, mapper in re.findall(r"(?:^|\s)rd\.luks\.name=([0-9a-fA-F-]+)=(\S+)", read(cmdline) or ""):
+        if mapper == name:
+            return uuid, "/dev/disk/by-uuid/" + uuid
+    return None
+
+
+def tpm_tokens(device, runner=run):
+    metadata = json.loads(runner(["cryptsetup", "luksDump", "--dump-json-metadata", device]))
+    return [t for t in metadata.get("tokens", {}).values() if t.get("type") == "systemd-tpm2"]
+
+
+def secure_boot(path=SECURE_BOOT):
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError:
+        return False
+    return len(data) >= 5 and data[4] == 1
+
+
+class Machine:
+    """Where things are; tests put their own in place of the computer's."""
+
+    def __init__(self, runner=run, boot=BOOT, cmdline=CMDLINE, state=STATE_DIR, tpm=TPM_DEVICE,
+                 secure=SECURE_BOOT):
+        self.run, self.boot, self.cmdline, self.state, self.tpm, self.secure = runner, boot, cmdline, state, tpm, secure
+
+    def volume(self):
+        return system_volume(self.run, self.cmdline)
+
+    def pin_on(self):
+        volume = self.volume()
+        return bool(volume) and any(t.get("tpm2-pin") for t in tpm_tokens(volume[1], self.run))
+
+    def status(self):
+        found = passwords(self.boot)
+        pin = self.pin_on()
+        if found is None:
+            require = "custom"
+        elif found[0]:
+            require = "password"
+        else:
+            require = "pin" if pin else "nothing"
+        return {
+            "supported": supported(self.boot) and found is not None,
+            "require": require,
+            "menu_password": bool(found and found[1]),
+            "pin_available": bool(self.volume()) and os.path.exists(self.tpm) and secure_boot(self.secure),
+        }
+
+    def current(self):
+        found = passwords(self.boot)
+        if found is None:
+            raise Refused("The boot loader's passwords were set up by hand (%s/user.cfg). Remove that file first"
+                          % grub_dir(self.boot))
+        if not supported(self.boot):
+            raise Refused("This computer's boot loader setup cannot ask for a password")
+        return found
+
+    def pin_enable(self, pin, key):
+        status = self.status()
+        if not status["pin_available"]:
+            raise Refused("A security chip PIN needs an encrypted drive, a TPM 2.0 and Secure Boot")
+        if len(pin) < 4:
+            raise Refused("The PIN needs at least 4 characters")
+        if not key:
+            raise Refused("Enter the drive's recovery key or encryption password")
+        uuid, device = self.volume()
+        had_chip = bool(tpm_tokens(device, self.run))
+        self.run(["systemd-cryptenroll", "--unlock-key-file=/dev/stdin", "--wipe-slot=tpm2", "--tpm2-device=auto",
+                  "--tpm2-pcrs=7", "--tpm2-with-pin=yes", device], key, {"NEWPIN": pin})
+        added = os.path.join(self.state, "chip-added")
+        if not had_chip:
+            os.makedirs(self.state, exist_ok=True)
+            open(added, "w").close()
+        option = "rd.luks.options=%s=tpm2-device=auto" % uuid
+        if option not in (read(self.cmdline) or "").split():
+            self.run(["rpm-ostree", "kargs", "--append-if-missing=" + option])
+
+    def pin_disable(self, key):
+        uuid, device = self.volume()
+        added = os.path.join(self.state, "chip-added")
+        if os.path.exists(added):
+            # The drive asked for its password before the PIN: back to that
+            self.run(["systemd-cryptenroll", "--wipe-slot=tpm2", device])
+            self.run(["rpm-ostree", "kargs",
+                      "--delete-if-present=rd.luks.options=%s=tpm2-device=auto" % uuid])
+            os.unlink(added)
+            return
+        if not key:
+            raise Refused("Enter the drive's recovery key or encryption password")
+        self.run(["systemd-cryptenroll", "--unlock-key-file=/dev/stdin", "--wipe-slot=tpm2", "--tpm2-device=auto",
+                  "--tpm2-pcrs=7", "--tpm2-with-pin=no", device], key)
+
+    def require(self, what, secret, key):
+        if what not in ("nothing", "password", "pin"):
+            raise Refused("Require to start: nothing, password or pin")
+        # With a boot password or PIN already there, only one that is wanted instead takes its place
+        _, menu = self.current()
+        if what == "password":
+            check_password(secret, "boot password")
+        pin = self.pin_on()
+        if what == "pin":
+            self.pin_enable(secret, key)
+        elif pin:
+            self.pin_disable(key)
+        start = pbkdf2(secret) if what == "password" else None
+        write_boot(self.boot, start, menu, self.run)
+        return self.status()
+
+    def menu_password(self, switch, password):
+        if switch not in ("on", "off"):
+            raise Refused("Boot menu password: on or off")
+        start, _ = self.current()
+        menu = pbkdf2(check_password(password, "boot menu password")) if switch == "on" else None
+        write_boot(self.boot, start, menu, self.run)
+        return self.status()
+
+
+def install(boot, start, menu, runner=run):
+    if not supported(boot):
+        raise Refused("This boot loader setup cannot ask for a password")
+    write_boot(boot,
+               pbkdf2(check_password(start, "boot password")) if start else None,
+               pbkdf2(check_password(menu, "boot menu password")) if menu else None,
+               runner, relabel=True, read_only=False)
+
+
+def main(argv, stdin):
+    secrets = stdin.split("\n") + ["", ""]
+    try:
+        if argv == ["status"]:
+            print(json.dumps(Machine().status()))
+        elif len(argv) == 2 and argv[0] == "require":
+            print(json.dumps(Machine().require(argv[1], secrets[0], secrets[1])))
+        elif len(argv) == 2 and argv[0] == "menu-password":
+            print(json.dumps(Machine().menu_password(argv[1], secrets[0])))
+        elif len(argv) == 2 and argv[0] == "install":
+            install(argv[1], secrets[0], secrets[1])
+        else:
+            print(__doc__, file=sys.stderr)
+            return 2
+    except (Refused, OSError, ValueError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ["PATH"] = "/usr/sbin:/usr/bin:/sbin:/bin"
+    sys.exit(main(sys.argv[1:], "" if sys.argv[1:] == ["status"] else sys.stdin.read()))

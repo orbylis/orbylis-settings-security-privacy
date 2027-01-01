@@ -27,6 +27,9 @@ BuildRequires:  pkgconfig(polkit-gobject-1)
 BuildRequires:  pkgconfig(orbylissettings)
 BuildRequires:  pkgconfig(libadwaita-1)
 Requires:       firewalld
+# What orbylis-startup runs
+Requires:       cryptsetup
+Requires:       rpm-ostree
 Requires:       polkit
 Requires:       systemd
 Requires:       orbylis-settings-daemon
@@ -65,9 +68,11 @@ xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- meson test -C %{_vpat
 %license COPYING
 %{_libdir}/orbylissettings/
 %{_libexecdir}/orbylis-game-protection
+%{_libexecdir}/orbylis-startup
 %{_datadir}/glib-2.0/schemas/org.orbylis.settings.security-privacy.gschema.xml
 %{_metainfodir}/org.orbylis.settings.security-privacy.metainfo.xml
 %{_datadir}/polkit-1/actions/org.orbylis.gameprotection.policy
+%{_datadir}/polkit-1/actions/org.orbylis.startup.policy
 
 %changelog
 %autochangelog

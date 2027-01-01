@@ -4,6 +4,8 @@ src/UFWHelpers.vala
 src/Views/FirewallPanel.vala
 src/Views/HouseKeepingPanel.vala
 src/Views/LockPanel.vala
+src/Views/StartupSection.vala
+data/org.orbylis.startup.policy.in
 src/Views/TrackPanel.vala
 src/Views/LocationPanel.vala
 src/Views/RemoteControlPanel.vala

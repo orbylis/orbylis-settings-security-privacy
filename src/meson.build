@@ -12,6 +12,7 @@ plug_files = files(
     'Views/FirewallPanel.vala',
     'Views/HouseKeepingPanel.vala',
     'Views/LockPanel.vala',
+    'Views/StartupSection.vala',
     'Views/TrackPanel.vala',
     'Views/LocationPanel.vala',
     'Views/RemoteControlPanel.vala',
